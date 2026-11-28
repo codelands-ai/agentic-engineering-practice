@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Taskr API — a REST API for task management (users, projects, tasks, comments, tags). Node.js + Express 5 + SQLite (`better-sqlite3`), tested with Jest + supertest.
 
-This repo is a deliberately messy practice/training codebase for agentic engineering exercises. Many files contain intentional smells (inline comments call them out explicitly: circular dependencies, misplaced helpers, inconsistent layering, dead files). These structural problems are intentional and slated to be addressed in a future refactor — do not "clean up" these smells as a side effect of unrelated work unless a task specifically asks to address them.
+This repo is used for agentic engineering exercises.
 
 ## Commands
 
@@ -14,7 +14,7 @@ This repo is a deliberately messy practice/training codebase for agentic enginee
 npm install          # install deps
 npm run db:seed       # create schema + seed sample data into taskr.db (no-ops if already seeded)
 npm run db:reset       # delete taskr.db and re-seed
-npm start              # run the server (node index.js)
+npm start              # run the server (node src/index.js)
 npm run dev            # run with --watch (Node 18+)
 npm test               # run full Jest suite
 npm run test:watch      # Jest watch mode
@@ -25,40 +25,65 @@ Run a single test by name: `npx jest -t "returns 404 for unknown id"`
 
 There is no lint script configured.
 
-Tests run against an in-memory SQLite DB (`NODE_ENV=test` → `DB.js` uses `:memory:`), so `npm test` needs no prior seeding. Each test file calls `createSchema(db)` from `tests/schema.js` (a duplicate of the schema in `db/seed.js`) and wipes rows in `beforeEach`.
+Tests run against an in-memory SQLite DB (`NODE_ENV=test` → `src/db/connection.js` uses `:memory:`), so `npm test` needs no prior seeding. Each test file calls `createSchema(db)` from `tests/schema.js` (a duplicate of the schema in `src/db/seed.js`) and wipes rows in `beforeEach`.
 
-Jest's `testMatch` is configured in `package.json` to explicitly list `tests/*.test.js`, `tests/userTest.js`, and `tests/test-projects.js` — these last two don't follow the `*.test.js` naming convention, so a new test file must either be named `*.test.js` or be added explicitly to `testMatch`.
+Jest's `testMatch` is `tests/*.test.js`. Test files are named `<resource>.test.js` (e.g. `tasks.test.js`); `tests/schema.js` is a helper, not a test.
 
-Test files should follow the `<resource>.test.js` naming convention (e.g. `tasks.test.js`). The inconsistent naming currently in `tests/` (`userTest.js`, `test-projects.js`) is a known problem that will be standardized — don't follow it as a precedent for new files.
+## Folder structure
+
+```
+src/
+  index.js              app setup / entrypoint
+  routes/               HTTP layer: one router per resource
+  services/             validation + business rules
+  db/
+    connection.js       the single better-sqlite3 connection
+    seed.js             schema + sample data
+    queries/            all SQL, one module per resource
+  middleware/           authenticate, request-logger, error-handler
+  utils/                constants, validation, helpers, http-error, send-email
+tests/                  <resource>.test.js + schema.js helper
+```
+
+**Routes call services, services call queries, queries call the database connection.** Each layer only talks to the one directly below it. Never import upward (queries never import services, services never import routes), and never skip a layer (routes never touch queries or the connection).
+
+## Naming conventions
+
+All files use kebab-case (lowercase words separated by hyphens), with no camelCase or PascalCase file names.
+
+- Routes: `<resource>.js`, e.g. `routes/tasks.js`
+- Services: `<resource>-service.js`, e.g. `services/tasks-service.js`
+- Queries: `<resource>-queries.js`, e.g. `db/queries/tasks-queries.js`
+- Tests: `<resource>.test.js`, e.g. `tests/tasks.test.js`
+- Resource names are lowercase and plural. Multi-word names stay kebab-case.
 
 ## Architecture
 
-- **`index.js`** — Express app setup/entrypoint. Note two routes (`/`, `/webhooks/task-update`) are defined directly here rather than in `routes.js`.
-- **`routes.js`** — nearly all routes for every resource (users, projects, tasks, comments, tags) live in this single file. Most handlers query `db` directly inline (no repository layer, no shared validation middleware) — this is intentional per the file's own header comment, not an oversight to "fix" silently.
-- **`UserController.js`** — the one resource (users) that got partially extracted into a controller; every other resource stays inline in `routes.js`. This inconsistency is intentional.
-- **`DB.js`** — the single `better-sqlite3` connection. Picks `:memory:` when `NODE_ENV=test`, otherwise `DB_PATH` env var or `taskr.db`. Also exports a couple of ad hoc query helpers (`getUserById`, `getProjectById`) that arguably belong in a repository layer.
-- **`get-tasks.js`**, **`projectHelpers.js`** — standalone query helpers for tasks/projects, used by `routes.js`.
-- **`projectHelpers.js`** has a deliberate circular dependency: it lazily `require()`s `getTasksForProject` back out of `routes.js` inside a function body (not at module top) specifically to avoid a load-order crash. Don't "fix" this by hoisting the require to the top of the file — that reintroduces the circular-import crash it was written to avoid.
-- **`auth.js`** — a stub `authenticate` middleware checking a static `x-api-key` header (`API_KEY` env var or `dev-key`), not real JWT/session auth. Only applied to the two `DELETE` routes (`/users/:id`, `/projects/:id`).
-- **`middleware.js`** — request logger + a generic error handler, both expected to eventually split into separate files.
-- **`misc/constants.js`** — shared constants (`PORT`, pagination defaults, `VALID_TASK_STATUSES`) plus a couple of helpers (`formatError`, `paginate`) that logically belong in `utils.js` instead.
-- **`misc/oldRoutes.js`**, **`misc/temp.js`** — dead/unused code kept around on purpose (see their header comments); not wired into the app.
-- **`db/seed.js`** vs **`tests/schema.js`** — two independent copies of the same table schema (production seed script vs. test setup). If you change the schema, update both.
+- **`src/index.js`** — Express app setup/entrypoint. Exports `app`; listens only when run directly.
+- **`src/routes/`** — one Express `Router` per resource (`users.js`, `projects.js`, `tasks.js`, `comments.js`, `tags.js`) plus `root.js` (`GET /`, `GET /health`, `POST /webhooks/task-update`). `index.js` mounts them all with no prefix; routers declare full paths because some span prefixes (`/tasks/:id/comments`, `/tasks/:id/tags`). Handlers only parse the request, call a service and shape the response.
+- **`src/services/`** — `<resource>-service.js`: validation and business rules. Services throw errors built with `createHttpError(status, message)`; Express 5 forwards them to the error handler, so handlers have no try/catch. `users-service.js` also sends the welcome email via `utils/send-email.js`.
+- **`src/db/queries/`** — `<resource>-queries.js`: the only place SQL lives.
+- **`src/db/connection.js`** — the single `better-sqlite3` connection. Picks `:memory:` when `NODE_ENV=test`, otherwise `DB_PATH` env var or `taskr.db` (relative to cwd).
+- **`src/db/seed.js`** — schema creation + sample data (runs on require; `npm run db:seed`).
+- **`src/middleware/`** — `authenticate.js` (stub static `x-api-key` check, `API_KEY` env var or `dev-key`; only applied to the two `DELETE` routes `/users/:id` and `/projects/:id`), `request-logger.js`, `error-handler.js`.
+- **`src/utils/`** — `constants.js` (`PORT`, pagination defaults, `VALID_TASK_STATUSES`, `EMAIL_FROM`), `validation.js`, `helpers.js` (general helpers incl. `paginate`, `formatError`), `http-error.js`, `send-email.js` (console stub).
 
 ### Data model
 
-`users` ← `projects` (via `owner_id`) ← `tasks` (via `project_id`, `assignee_id`) ← `comments`, and a `tags` ↔ `tasks` many-to-many via `task_tags`. Task `status` is constrained to `active` / `completed` / `archived` at the DB level (`CHECK`) and again in app code (`VALID_TASK_STATUSES` in `misc/constants.js`) — keep both in sync if status values ever change.
+`users` ← `projects` (via `owner_id`) ← `tasks` (via `project_id`, `assignee_id`) ← `comments`, and a `tags` ↔ `tasks` many-to-many via `task_tags`. Task `status` is constrained to `active` / `completed` / `archived` at the DB level (`CHECK`) and again in app code (`VALID_TASK_STATUSES` in `src/utils/constants.js`) — keep both in sync if status values ever change.
+
+If you change the schema, update both `src/db/seed.js` and `tests/schema.js` (two independent copies).
 
 ## Never do these things
 
-- Never add route logic to `routes.js` — it is already too large; any new routes belong in a dedicated route file.
-- Never add utility functions to `utils.js` without first checking if they belong in a more specific module.
-- Never import code from the `misc` directory — that code is dead and scheduled for removal.
+- Never put SQL in routes or services — it belongs in `src/db/queries/`.
+- Never put business logic or validation in route handlers — it belongs in `src/services/`.
+- Never add utility functions to `src/utils/helpers.js` without first checking if they belong in a more specific module.
 
 ## Context files
 
-- `.claude/commands/api-conventions.md` — read for any task involving API routes or endpoints.
-- `.claude/commands/testing-standards.md` — read for any task involving tests or test coverage.
+- `.claude/context/api-conventions.md` — read for any task involving API routes or endpoints.
+- `.claude/context/testing-standards.md` — read for any task involving tests or test coverage.
 
 ## Custom slash commands
 

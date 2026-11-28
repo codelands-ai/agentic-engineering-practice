@@ -1,0 +1,7 @@
+# SQLite database and WAL/SHM sidecar files
+taskr.db
+taskr.db-shm
+taskr.db-wal
+
+# Dependencies
+node_modules/

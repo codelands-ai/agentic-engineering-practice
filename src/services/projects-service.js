@@ -1,0 +1,68 @@
+const projectsQueries = require('../db/queries/projects-queries');
+const tasksQueries = require('../db/queries/tasks-queries');
+const { isNonEmptyString } = require('../utils/validation');
+const { createHttpError } = require('../utils/http-error');
+
+function listProjects() {
+  return projectsQueries.findAll();
+}
+
+function getProjectStats(projectId) {
+  const rows = tasksQueries.countByStatusForProject(projectId);
+  const stats = { total: 0, active: 0, completed: 0, archived: 0 };
+  for (const row of rows) {
+    stats[row.status] = row.count;
+    stats.total += row.count;
+  }
+  return stats;
+}
+
+function getProject(id) {
+  const project = projectsQueries.findById(id);
+  if (!project) throw createHttpError(404, 'Project not found');
+  return { ...project, stats: getProjectStats(id) };
+}
+
+function createProject({ name, description, owner_id }) {
+  if (!name || !isNonEmptyString(name)) throw createHttpError(400, 'name is required');
+  return projectsQueries.insert(name, description || null, owner_id || null);
+}
+
+function updateProject(id, data) {
+  const existing = projectsQueries.findById(id);
+  if (!existing) throw createHttpError(404, 'Project not found');
+  const name = data.name !== undefined ? data.name : existing.name;
+  const description = data.description !== undefined ? data.description : existing.description;
+  const ownerId = data.owner_id !== undefined ? data.owner_id : existing.owner_id;
+  return projectsQueries.update(id, name, description, ownerId);
+}
+
+function deleteProject(id) {
+  if (projectsQueries.remove(id) === 0) throw createHttpError(404, 'Project not found');
+  return { deleted: true };
+}
+
+function formatProjectSummary(project) {
+  const tasks = tasksQueries.findByProjectId(project.id);
+  return {
+    ...project,
+    taskCount: tasks.length,
+    recentTasks: tasks.slice(0, 3)
+  };
+}
+
+function isProjectOwner(projectId, userId) {
+  const project = projectsQueries.findOwnerId(projectId);
+  return project && project.owner_id === userId;
+}
+
+module.exports = {
+  listProjects,
+  getProject,
+  getProjectStats,
+  createProject,
+  updateProject,
+  deleteProject,
+  formatProjectSummary,
+  isProjectOwner
+};
