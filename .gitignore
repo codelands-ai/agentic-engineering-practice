@@ -5,3 +5,6 @@ taskr.db-wal
 
 # Dependencies
 node_modules/
+
+# ignore our custom hook log
+.claude/hook.log

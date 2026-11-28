@@ -80,6 +80,10 @@ If you change the schema, update both `src/db/seed.js` and `tests/schema.js` (tw
 - Never put business logic or validation in route handlers — it belongs in `src/services/`.
 - Never add utility functions to `src/utils/helpers.js` without first checking if they belong in a more specific module.
 
+## Verification
+
+After completing any significant change, run `/verify-app` (`.claude/commands/verify-app.md`) before committing. Do not commit if any tests are failing. The test suite uses Supertest and covers all API endpoints, so a passing run confirms the full application is working correctly.
+
 ## Context files
 
 - `.claude/context/api-conventions.md` — read for any task involving API routes or endpoints.
@@ -87,4 +91,5 @@ If you change the schema, update both `src/db/seed.js` and `tests/schema.js` (tw
 
 ## Custom slash commands
 
+- `.claude/commands/verify-app.md` — runs the full test suite serially (`npm test -- --runInBand`) and fixes failures until all pass.
 - `.claude/commands/commit-push-pr.md` — commits staged changes, pushes the current branch, and opens a PR via `gh pr create --fill`.
