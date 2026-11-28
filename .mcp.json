@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "ogham": {
+      "command": "uvx",
+      "args": [
+        "--from",
+        "ogham-mcp[postgres]",
+        "ogham",
+        "serve"
+      ],
+      "env": {
+        "PYTHONUTF8": "1",
+        "EMBEDDING_PROVIDER": "ollama",
+        "OLLAMA_URL": "http://localhost:11434",
+        "EMBEDDING_DIM": "512",
+        "DATABASE_BACKEND": "postgres",
+        "DATABASE_URL": "postgresql://postgres:aaa@localhost:5432/ogham"
+      }
+    }
+  }
+}
