@@ -1,3 +1,5 @@
+const { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } = require('./constants');
+
 function formatDate(dateStr) {
   if (!dateStr) return null;
   const d = new Date(dateStr);
@@ -11,14 +13,6 @@ function slugify(str) {
 function truncate(str, len) {
   if (!str || str.length <= len) return str;
   return str.slice(0, len) + '...';
-}
-
-function validateEmail(email) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
-
-function isNonEmptyString(val) {
-  return typeof val === 'string' && val.trim().length > 0;
 }
 
 function buildPaginationMeta(total, page, pageSize) {
@@ -35,4 +29,14 @@ function parseIntSafe(val, fallback) {
   return isNaN(n) ? fallback : n;
 }
 
-module.exports = { formatDate, slugify, truncate, validateEmail, isNonEmptyString, buildPaginationMeta, parseIntSafe };
+function formatError(message, code) {
+  return { error: message, code };
+}
+
+function paginate(page, pageSize) {
+  const p = Math.max(1, parseInt(page) || 1);
+  const ps = Math.min(MAX_PAGE_SIZE, parseInt(pageSize) || DEFAULT_PAGE_SIZE);
+  return { limit: ps, offset: (p - 1) * ps };
+}
+
+module.exports = { formatDate, slugify, truncate, buildPaginationMeta, parseIntSafe, formatError, paginate };
