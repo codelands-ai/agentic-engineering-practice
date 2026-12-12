@@ -89,6 +89,11 @@ After completing any significant change, run `/verify-app` (`.claude/commands/ve
 - `.claude/context/api-conventions.md` — read for any task involving API routes or endpoints.
 - `.claude/context/testing-standards.md` — read for any task involving tests or test coverage.
 
+## Active plugins
+
+- `codelands-ai/codelands-standards` (`codelands-standards@codelands-standards-marketplace`, enabled in `.claude/settings.json`) — its conventions apply to all code in this project.
+- Use its `codelands-standards:api-endpoints` skill when adding new routes.
+
 ## Custom slash commands
 
 - `.claude/commands/verify-app.md` — runs the full test suite serially (`npm test -- --runInBand`) and fixes failures until all pass.
