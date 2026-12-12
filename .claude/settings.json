@@ -1,5 +1,6 @@
 {
   "enabledPlugins": {
-    "superpowers@claude-plugins-official": true
+    "superpowers@claude-plugins-official": true,
+    "codelands-standards@codelands-standards-marketplace": true
   }
 }
