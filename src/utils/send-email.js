@@ -1,7 +1,7 @@
 // TODO: replace with real email provider (SendGrid, SES, etc.)
 
 /**
- * Sends an email. Currently a stub that logs the recipient and subject to the console.
+ * @description Sends an email (currently a stub that only logs the recipient and subject to the console).
  *
  * @param {Object} options - Email options.
  * @param {string} options.to - Recipient email address.

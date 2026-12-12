@@ -1,5 +1,5 @@
 /**
- * Creates an Error carrying an HTTP status code, for the error-handling middleware to use.
+ * @description Creates an Error carrying an HTTP status code, for the error-handling middleware to use.
  *
  * @param {number} status - HTTP status code (e.g. 404).
  * @param {string} message - Human-readable error message.

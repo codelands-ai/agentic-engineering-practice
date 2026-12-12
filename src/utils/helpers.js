@@ -1,7 +1,7 @@
 const { DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } = require('./constants');
 
 /**
- * Converts a date string into an ISO 8601 string.
+ * @description Converts a date string into an ISO 8601 string.
  *
  * @param {string} [dateStr] - A date string parseable by `new Date()`.
  * @returns {string|null} The ISO 8601 string, or null if the input is empty or invalid.
@@ -13,7 +13,7 @@ function formatDate(dateStr) {
 }
 
 /**
- * Converts a string into a URL-friendly slug: lowercased, whitespace replaced by hyphens,
+ * @description Converts a string into a URL-friendly slug: lowercased, whitespace replaced by hyphens,
  * and characters other than word characters and hyphens removed.
  *
  * @param {string} str - The string to slugify.
@@ -24,7 +24,7 @@ function slugify(str) {
 }
 
 /**
- * Shortens a string to a maximum length, appending "..." if it was cut.
+ * @description Shortens a string to a maximum length, appending "..." if it was cut.
  *
  * @param {string} str - The string to truncate.
  * @param {number} len - Maximum number of characters to keep before the ellipsis.
@@ -36,7 +36,7 @@ function truncate(str, len) {
 }
 
 /**
- * Builds pagination metadata for a list response.
+ * @description Builds pagination metadata for a list response.
  *
  * @param {number} total - Total number of items available.
  * @param {number} page - Current page number.
@@ -53,7 +53,7 @@ function buildPaginationMeta(total, page, pageSize) {
 }
 
 /**
- * Parses a base-10 integer, returning a fallback if the result is NaN.
+ * @description Parses a base-10 integer, returning a fallback if the result is NaN.
  *
  * @param {*} val - The value to parse.
  * @param {number} fallback - Value returned when parsing fails.
@@ -65,7 +65,7 @@ function parseIntSafe(val, fallback) {
 }
 
 /**
- * Builds a standard error response body.
+ * @description Builds a standard error response body.
  *
  * @param {string} message - Error message.
  * @param {string|number} [code] - Optional error code.
@@ -76,8 +76,7 @@ function formatError(message, code) {
 }
 
 /**
- * Converts page and page-size inputs into SQL-style limit/offset values.
- * The page defaults to 1 (minimum 1); the page size defaults to DEFAULT_PAGE_SIZE and is capped at MAX_PAGE_SIZE.
+ * @description Converts page and page-size inputs into SQL-style limit/offset values, defaulting the page to 1 and capping the page size at MAX_PAGE_SIZE.
  *
  * @param {number|string} [page] - 1-based page number.
  * @param {number|string} [pageSize] - Requested number of items per page.
